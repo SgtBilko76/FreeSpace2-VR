@@ -62,6 +62,14 @@ shown under the title ("Playing: ..."); the choice is remembered.
 - The MediaVPs need about 4.6 GB (download) plus their dependencies; check the
   free space first. Mods that use a lot of effects can run slower in VR than the
   original game.
+- **Deferred lighting** is off by default (`-no_deferred`): it costs about
+  20 fps on the Quest's GPU (first mission: 50 -> 69 fps retail, 47 -> 61 fps
+  with the MediaVPs). The checkbox under the title on the launcher panel
+  switches it back on.
+- Nebula missions: lightning bolts are drawn in one batch per bolt (each small
+  draw used to make the Adreno driver copy the whole vertex buffer: 5 fps in
+  Desperation's first mission, now about 35). The nebula fog itself still
+  costs a lot of GPU time (retail SM1-05: 42 fps, with the MediaVPs 28).
 
 ### PICO (untested)
 

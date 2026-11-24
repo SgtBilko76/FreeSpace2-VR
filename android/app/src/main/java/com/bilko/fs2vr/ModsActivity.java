@@ -66,7 +66,7 @@ import java.util.concurrent.Executors;
  */
 public class ModsActivity extends Activity {
     private static final String TAG = "FS2Mods";
-    static final String PREFS = "mods", KEY_ACTIVE = "active";
+    static final String PREFS = "mods", KEY_ACTIVE = "active", KEY_DEFERRED = "deferredLighting";
 
     static File root() { return new File(FS2Activity.GAME_DATA_DIR); }
     static File knDir() { return new File(root(), ".knossos"); }
@@ -168,6 +168,12 @@ public class ModsActivity extends Activity {
         mActiveText = new TextView(this);
         mActiveText.setTextSize(17);
         titles.addView(mActiveText);
+        CheckBox lighting = new CheckBox(this);
+        lighting.setTextSize(15);
+        lighting.setText("Deferred lighting (more weapon and explosion light on ships; about 20 fps slower)");
+        lighting.setChecked(prefs().getBoolean(KEY_DEFERRED, false));
+        lighting.setOnCheckedChangeListener((b, c) -> prefs().edit().putBoolean(KEY_DEFERRED, c).apply());
+        titles.addView(lighting);
         head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         mPlay = new Button(this);
         mPlay.setText("Play");

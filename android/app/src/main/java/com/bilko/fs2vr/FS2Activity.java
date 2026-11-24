@@ -173,6 +173,10 @@ public class FS2Activity extends SDLActivity {
                 Log.e(TAG, "could not read the mod " + active, e);
             }
         }
+        // Deferred (dynamic) lighting costs about 20 fps on the Quest's GPU (retail 50 -> 69 fps,
+        // MediaVPs 47 -> 61): off unless the player switches it on in the launcher panel.
+        boolean deferred = getSharedPreferences(ModsActivity.PREFS, MODE_PRIVATE).getBoolean(ModsActivity.KEY_DEFERRED, false);
+        if (!deferred && (extra == null || !extra.contains("-no_deferred"))) args.add("-no_deferred");
         if (extra != null && !extra.trim().isEmpty()) {
             args.addAll(java.util.Arrays.asList(extra.trim().split("\\s+")));
         }

@@ -499,6 +499,8 @@ void nebl_set_storm(const char *name)
 }
 
 // render all lightning bolts
+static void nebl_render_batch(bolt_type *bi);
+
 void nebl_render_all()
 {
 	GR_DEBUG_SCOPE("Nebula render all");
@@ -572,6 +574,7 @@ void nebl_render_all()
 			Nebl_flash_y = 0.0f;
 			Nebl_bang = 10000000.0f;
 			nebl_render(bi, b->head, b->width);
+			nebl_render_batch(bi);
 
 			// if this is the first frame he has been rendered, determine if we need to make a flash and sound effect
 			if(b->first_frame){
@@ -1011,51 +1014,56 @@ void nebl_calc_facing_pts_smart( vec3d *top, vec3d *bot, vec3d *fvec, vec3d *pos
 	vm_vec_scale_add2( bot, &rvec, z_add );
 }
 
+// QuestVR: the sections of a bolt are collected here and drawn with two draw calls per bolt
+// (bolt + glow, both additive) instead of four tiny draws per section; every small draw went
+// through the immediate vertex buffer, which costs a full buffer copy per write on Adreno
+// (nebula missions with lightning dropped to ~5 fps).
+static SCP_vector<vertex> Nebl_batch_bolt;
+static SCP_vector<vertex> Nebl_batch_glow;
+
+static void nebl_batch_quad(SCP_vector<vertex> &out, const vertex &v0, const vertex &v1, const vertex &v2, const vertex &v3)
+{
+	// trifan v0 v1 v2 v3 -> triangles (v0 v1 v2) (v0 v2 v3)
+	out.push_back(v0); out.push_back(v1); out.push_back(v2);
+	out.push_back(v0); out.push_back(v2); out.push_back(v3);
+}
+
 // render a section of the bolt
-void nebl_render_section(bolt_type *bi, l_section *a, l_section *b)
-{		
+void nebl_render_section(bolt_type * /*bi*/, l_section *a, l_section *b)
+{
 	vertex v[4];
 
-	material material_params;
-
-	material_set_unlit_emissive(&material_params, bi->texture, Nebl_alpha, 2.0f);
-	
-	// draw some stuff
-	for(size_t idx=0; idx<2; idx++){		
-		v[0] = a->vex[idx];		
+	for(size_t idx=0; idx<2; idx++){
+		v[0] = a->vex[idx];
 		v[0].texture_position.u = 0.0f; v[0].texture_position.v = 0.0f;
 
-		v[1] = a->vex[idx+1];		
+		v[1] = a->vex[idx+1];
 		v[1].texture_position.u = 1.0f; v[1].texture_position.v = 0.0f;
 
-		v[2] = b->vex[idx+1];		
+		v[2] = b->vex[idx+1];
 		v[2].texture_position.u = 1.0f; v[2].texture_position.v = 1.0f;
 
-		v[3] = b->vex[idx];		
+		v[3] = b->vex[idx];
 		v[3].texture_position.u = 0.0f; v[3].texture_position.v = 1.0f;
 
-		// draw
-		g3_render_primitives_textured(&material_params, v, 4, PRIM_TYPE_TRIFAN, false);
+		nebl_batch_quad(Nebl_batch_bolt, v[0], v[1], v[2], v[3]);
 	}
 
-	// draw
-	v[0] = a->vex[2];		
+	v[0] = a->vex[2];
 	v[0].texture_position.u = 0.0f; v[0].texture_position.v = 0.0f;
 
-	v[1] = a->vex[0];		
+	v[1] = a->vex[0];
 	v[1].texture_position.u = 1.0f; v[1].texture_position.v = 0.0f;
 
-	v[2] = b->vex[0];		
+	v[2] = b->vex[0];
 	v[2].texture_position.u = 1.0f; v[2].texture_position.v = 1.0f;
 
-	v[3] = b->vex[2];		
+	v[3] = b->vex[2];
 	v[3].texture_position.u = 0.0f; v[3].texture_position.v = 1.0f;
 
-	g3_render_primitives_textured(&material_params, v, 4, PRIM_TYPE_TRIFAN, false);
+	nebl_batch_quad(Nebl_batch_bolt, v[0], v[1], v[2], v[3]);
 
-	// draw the glow beam
-	material_set_unlit_emissive(&material_params, bi->glow, Nebl_glow_alpha, 2.0f);
-
+	// the glow beam
 	v[0] = a->glow_vex[0];
 	v[0].texture_position.v = 0.0f; v[0].texture_position.u = 0.0f;
 
@@ -1068,7 +1076,23 @@ void nebl_render_section(bolt_type *bi, l_section *a, l_section *b)
 	v[3] = b->glow_vex[0];
 	v[3].texture_position.v = 0.0f; v[3].texture_position.u = 1.0f;
 
-	g3_render_primitives_textured(&material_params, v, 4, PRIM_TYPE_TRIFAN, false);
+	nebl_batch_quad(Nebl_batch_glow, v[0], v[1], v[2], v[3]);
+}
+
+// draws what nebl_render_section collected for one bolt
+static void nebl_render_batch(bolt_type *bi)
+{
+	material material_params;
+	if (!Nebl_batch_bolt.empty()) {
+		material_set_unlit_emissive(&material_params, bi->texture, Nebl_alpha, 2.0f);
+		g3_render_primitives_textured(&material_params, Nebl_batch_bolt.data(), (int)Nebl_batch_bolt.size(), PRIM_TYPE_TRIS, false);
+	}
+	if (!Nebl_batch_glow.empty()) {
+		material_set_unlit_emissive(&material_params, bi->glow, Nebl_glow_alpha, 2.0f);
+		g3_render_primitives_textured(&material_params, Nebl_batch_glow.data(), (int)Nebl_batch_glow.size(), PRIM_TYPE_TRIS, false);
+	}
+	Nebl_batch_bolt.clear();
+	Nebl_batch_glow.clear();
 }
 
 // generate a section

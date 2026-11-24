@@ -1252,7 +1252,8 @@ size_t gr_add_to_immediate_buffer(size_t size, void* data) {
 	if ( immediate_buffer_offset + size > immediate_buffer_size ) {
 		// incoming data won't fit the immediate buffer. time to reallocate.
 		immediate_buffer_offset = 0;
-		immediate_buffer_size += MAX(IMMEDIATE_BUFFER_RESIZE_BLOCK_SIZE, size);
+		// QuestVR: grow geometrically (each reallocation orphans the buffer)
+		immediate_buffer_size = MAX(immediate_buffer_size * 2, immediate_buffer_size + MAX(IMMEDIATE_BUFFER_RESIZE_BLOCK_SIZE, size));
 
 		gr_update_buffer_data(gr_immediate_buffer_handle, immediate_buffer_size, NULL);
 	}
