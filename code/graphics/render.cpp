@@ -1232,9 +1232,25 @@ void gr_2d_stop_buffer() {
 }
 
 gr_buffer_handle gr_immediate_buffer_handle;
-static size_t immediate_buffer_offset = 0;
-static size_t immediate_buffer_size = 0;
-static const size_t IMMEDIATE_BUFFER_RESIZE_BLOCK_SIZE = 2048;
+
+// QuestVR: immediate data goes into a pool of small buffers, one buffer per write, and the
+// pool rotates over IMMEDIATE_POOL_FRAMES frames. Upstream appends every write to one shared
+// buffer; on the Quest's Adreno driver each glBufferSubData into a buffer that earlier draws of
+// the frame still use makes the driver copy the WHOLE buffer (and allocate new storage) first.
+// With hundreds of small writes per frame (HUD gauges, bloom passes, nebula lightning) and a
+// buffer grown to megabytes, that took most of the frame (Desperation's nebula missions: 5 fps).
+// A buffer written once per frame and last used frames ago needs no copy.
+// gr_immediate_buffer_handle names the buffer of the last write; callers read it right after
+// gr_add_to_immediate_buffer, as before.
+static const int IMMEDIATE_POOL_FRAMES = 4;
+static const size_t IMMEDIATE_BUFFER_MIN_SIZE = 1024;
+struct immediate_slot {
+	gr_buffer_handle handle;
+	size_t size = 0;
+};
+static SCP_vector<immediate_slot> immediate_pool[IMMEDIATE_POOL_FRAMES];
+static int immediate_pool_frame = 0;
+static size_t immediate_pool_next = 0;
 
 size_t gr_add_to_immediate_buffer(size_t size, void* data) {
 	if (gr_screen.mode == GraphicsAPI::Stub) {
@@ -1243,45 +1259,34 @@ size_t gr_add_to_immediate_buffer(size_t size, void* data) {
 
 	GR_DEBUG_SCOPE("Add data to immediate buffer");
 
-	if (!gr_immediate_buffer_handle.isValid()) {
-		gr_immediate_buffer_handle = gr_create_buffer(BufferType::Vertex, BufferUsageHint::Dynamic);
-	}
-
 	Assert(size > 0 && data != NULL);
 
-	if ( immediate_buffer_offset + size > immediate_buffer_size ) {
-		// incoming data won't fit the immediate buffer. time to reallocate.
-		immediate_buffer_offset = 0;
-		// QuestVR: grow geometrically (each reallocation orphans the buffer)
-		immediate_buffer_size = MAX(immediate_buffer_size * 2, immediate_buffer_size + MAX(IMMEDIATE_BUFFER_RESIZE_BLOCK_SIZE, size));
-
-		gr_update_buffer_data(gr_immediate_buffer_handle, immediate_buffer_size, NULL);
+	auto& pool = immediate_pool[immediate_pool_frame];
+	if (immediate_pool_next == pool.size()) {
+		immediate_slot slot;
+		slot.handle = gr_create_buffer(BufferType::Vertex, BufferUsageHint::Dynamic);
+		pool.push_back(slot);
 	}
+	auto& slot = pool[immediate_pool_next++];
 
-	// only update a section of the immediate vertex buffer
-	gr_update_buffer_data_offset(gr_immediate_buffer_handle, immediate_buffer_offset, size, data);
+	if (slot.size < size) {
+		// new storage for this slot (also drops whatever an old frame still holds)
+		slot.size = MAX(IMMEDIATE_BUFFER_MIN_SIZE, size * 2);
+		gr_update_buffer_data(slot.handle, slot.size, NULL);
+	}
+	gr_update_buffer_data_offset(slot.handle, 0, size, data);
 
-	auto old_offset = immediate_buffer_offset;
-
-	immediate_buffer_offset += size;
-
-	return old_offset;
+	gr_immediate_buffer_handle = slot.handle;
+	return 0;
 }
 void gr_reset_immediate_buffer() {
 	if (gr_screen.mode == GraphicsAPI::Stub) {
 		return;
 	}
 
-	if (!gr_immediate_buffer_handle.isValid()) {
-		// we haven't used the immediate buffer yet
-		return;
-	}
-
-	// orphan the immediate buffer so we can start fresh in a new frame
-	gr_update_buffer_data(gr_immediate_buffer_handle, immediate_buffer_size, NULL);
-
-	// bring our offset to the beginning of the immediate buffer
-	immediate_buffer_offset = 0;
+	// next frame: the pool used IMMEDIATE_POOL_FRAMES frames ago, long finished on the GPU
+	immediate_pool_frame = (immediate_pool_frame + 1) % IMMEDIATE_POOL_FRAMES;
+	immediate_pool_next = 0;
 }
 
 void gr_render_primitives_immediate(material* material_info,

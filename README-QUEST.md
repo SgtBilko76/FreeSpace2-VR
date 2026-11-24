@@ -66,10 +66,13 @@ shown under the title ("Playing: ..."); the choice is remembered.
   20 fps on the Quest's GPU (first mission: 50 -> 69 fps retail, 47 -> 61 fps
   with the MediaVPs). The checkbox under the title on the launcher panel
   switches it back on.
-- Nebula missions: lightning bolts are drawn in one batch per bolt (each small
-  draw used to make the Adreno driver copy the whole vertex buffer: 5 fps in
-  Desperation's first mission, now about 18; small HUD draws still cost CPU time). The nebula fog itself still
-  costs a lot of GPU time (retail SM1-05: 42 fps, with the MediaVPs 28).
+- Small draws (HUD gauges, text, effects, nebula lightning) go through a pool
+  of small vertex buffers rotated over four frames instead of one shared
+  buffer: on the Quest's Adreno driver every write into the shared buffer made
+  it copy the whole buffer first. Lightning bolts are also drawn in one batch
+  per bolt. Desperation's first mission: about 5 fps before, 34 fps now
+  (MediaVPs, deferred lighting off). The nebula fog itself still costs a lot of
+  GPU time (retail SM1-05: about 41 fps).
 
 ### PICO (untested)
 
