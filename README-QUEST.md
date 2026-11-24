@@ -28,6 +28,41 @@ The APK contains only the engine. You need your own copy of FreeSpace 2
 3. Start **FreeSpace 2 VR** from *Unknown Sources* and allow
    "access to all files" when asked.
 
+## Mods and campaigns (FSNebula, like Knossos.NET)
+
+The app opens with a launcher panel. **Play** starts the game with the mod
+shown under the title ("Playing: ..."); the choice is remembered.
+
+- **Get mods (FSNebula)** lists every FreeSpace 2 mod and campaign on
+  [FSNebula](https://fsnebula.org), the repository behind
+  [Knossos.NET](https://www.hard-light.net/forums/index.php?topic=94068.0)
+  (search, picture, version, last update). Tap one for its description and
+  packages: required ones are always installed, small recommended ones are
+  ticked, big extras (cutscene movies, command briefing animations, advanced
+  packs) are left for you to tick. The panel shows what will be downloaded,
+  including the dependencies the mod needs (for example the MediaVPs, GOTY
+  Missions, mainhalls), and the free space on the headset. **Install**
+  downloads and unpacks it all; the mod is then selected.
+- **My mods** lists the installed mods. Tap one to select it, hold it for
+  *Play*, *Update*, *Packages / repair* and *Delete*. "FreeSpace 2 (no mods)"
+  is the original game.
+- Mods go into `/sdcard/FS2/<mod id>-<version>` in the Knossos.NET layout
+  (archives unpacked as they are, a `mod.json` with the installed packages),
+  and the game is started with `-mod` built from the mod's list, like
+  Knossos.NET does. Mods still need the FreeSpace 2 game files in `/sdcard/FS2`.
+- Big ship, planet and effect textures (2048 pixels and more, not cockpits)
+  lose their top mipmap level while unpacking, also inside the mods' `.vp`
+  files: half the size on the headset and faster loading.
+- Dependencies get the newest version that fits every mod asking for them and
+  runs on this app's engine (FreeSpace Open 26.1); extras that need a newer
+  engine are left out (for example the MediaVPs' SCPUI package).
+- An interrupted installation (headset asleep, Wi-Fi lost, **Cancel**) continues
+  where it stopped: press **Continue** on the panel. Keep the headset on and
+  connected to Wi-Fi while installing.
+- The MediaVPs need about 4.6 GB (download) plus their dependencies; check the
+  free space first. Mods that use a lot of effects can run slower in VR than the
+  original game.
+
 ### PICO (untested)
 
 The same APK also runs on PICO 4 / Neo 3 (PICO OS 5.9.0 or newer); the PICO
@@ -97,6 +132,12 @@ its speed and doesn't steer). The boost push works on whichever stick is the thr
 Linux host with the Android SDK/NDK: `tools/quest/build_apk.sh --install`.
 `tools/quest/run.sh` launches it on a connected headset and
 `tools/quest/fps_test.sh` flies the first mission and prints the frame rate.
+These scripts start `FS2Activity` directly, which uses the mod last picked in the
+launcher; `--es fsoArgs "-mod ..."` overrides it, and
+`am start -n com.bilko.fs2vr/.LaunchActivity --es modSearch <text>` opens the
+launcher's mod list with a search. `Nebula.java` and `ModInstaller.java` are
+plain Java and can be tested on a PC (`javac` with commons-compress, xz and
+org.json on the class path).
 
 ## License
 

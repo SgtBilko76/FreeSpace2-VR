@@ -152,6 +152,27 @@ public class FS2Activity extends SDLActivity {
         //   adb shell am start -n com.bilko.fs2vr/.FS2Activity --es fsoArgs "-pilot Bilko -start_mission SM1-01.fs2"
         Intent i = getIntent();
         String extra = (i != null) ? i.getStringExtra("fsoArgs") : null;
+        boolean extraMod = extra != null && extra.matches("(^|.*\\s)-mod(\\s.*|$)");
+        // the mod picked in the launcher panel (ModsActivity): -mod list and the mod's engine flags, as Knossos.NET passes them
+        String active = getSharedPreferences(ModsActivity.PREFS, MODE_PRIVATE).getString(ModsActivity.KEY_ACTIVE, "");
+        if (!active.isEmpty() && !extraMod) {
+            try {
+                java.util.List<Nebula.Installed> all = Nebula.installed(new java.io.File(GAME_DATA_DIR));
+                for (Nebula.Installed in : all) {
+                    if (!in.dir.getName().equals(active)) continue;
+                    java.util.List<String> missing = new java.util.ArrayList<>();
+                    String mod = Nebula.modArg(in, all, missing);
+                    if (!missing.isEmpty()) Log.w(TAG, "mod " + active + ": missing dependencies " + missing);
+                    if (!mod.isEmpty()) {
+                        args.add("-mod");
+                        args.add(mod);
+                    }
+                    args.addAll(Nebula.modFlags(in.mod));
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "could not read the mod " + active, e);
+            }
+        }
         if (extra != null && !extra.trim().isEmpty()) {
             args.addAll(java.util.Arrays.asList(extra.trim().split("\\s+")));
         }

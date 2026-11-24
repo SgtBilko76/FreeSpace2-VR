@@ -31,6 +31,8 @@
     <!-- Multiplayer (FSO network code) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Mod downloads keep running with the panel in the background -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:label="@string/app_name"
@@ -57,10 +59,38 @@
             <meta-data android:name="com.oculus.vr.focusaware" android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+                <category android:name="com.oculus.intent.category.VR" />
+                <category android:name="org.khronos.openxr.intent.category.IMMERSIVE_HMD" />
+            </intent-filter>
+        </activity>
+
+        <!-- App icon: opens the mod launcher panel, which starts the game. -->
+        <activity
+            android:name="com.bilko.fs2vr.LaunchActivity"
+            android:label="@string/app_name"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="com.oculus.intent.category.VR" />
                 <category android:name="org.khronos.openxr.intent.category.IMMERSIVE_HMD" />
             </intent-filter>
+        </activity>
+
+        <!-- 2D mod launcher: pick / install FSNebula mods (Knossos.NET repository), then Play. -->
+        <activity
+            android:name="com.bilko.fs2vr.ModsActivity"
+            android:label="@string/app_name"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.bilko.fs2vr.mods"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode">
+            <!-- Landscape panel size in Horizon OS -->
+            <layout android:defaultWidth="1100dp" android:defaultHeight="700dp" />
         </activity>
         <!-- 2D panel for a fatal engine error (the engine's message box is invisible in VR).
              Own process: the game process exits right after starting it. -->
