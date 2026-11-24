@@ -22,7 +22,6 @@
 #include "gropenglstate.h"
 #include "gropengltexture.h"
 #include "gropengltnl.h"
-#include "graphics/render.h"
 
 #include "cmdline/cmdline.h"
 #include "def_files/def_files.h"
@@ -294,27 +293,6 @@ void gr_opengl_update_buffer_data_offset(gr_buffer_handle handle, size_t offset,
 	          "Persistently mapped buffers may not be updated!");
 
 	opengl_bind_buffer_object(handle);
-
-	if (handle == gr_immediate_buffer_handle) {
-		// QuestVR: the immediate buffer is only appended to during a frame (and orphaned at the
-		// frame start), so no draw still uses the bytes written here. glBufferSubData into a buffer
-		// the GPU is still reading makes the Adreno driver copy the whole buffer on every call
-		// (thousands of small writes per frame in nebula missions: lightning bolts -> ~5 fps).
-		// An unsynchronized range map skips that copy.
-		// (no GL_MAP_INVALIDATE_RANGE_BIT: Adreno reallocates the storage for it)
-		void* dst = glMapBufferRange(buffer_obj.type, (GLintptr)offset, (GLsizeiptr)size,
-			GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
-		if (dst != nullptr) {
-			memcpy(dst, data, size);
-			if (glUnmapBuffer(buffer_obj.type) == GL_TRUE)
-				return;
-		}
-		static bool warned = false;
-		if (!warned) {
-			warned = true;
-			mprintf(("QuestVR: unsynchronized map of the immediate buffer failed (0x%x), using glBufferSubData\n", glGetError()));
-		}
-	}
 
 	glBufferSubData(buffer_obj.type, offset, size, data);
 }

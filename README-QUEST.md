@@ -68,7 +68,7 @@ shown under the title ("Playing: ..."); the choice is remembered.
   switches it back on.
 - Nebula missions: lightning bolts are drawn in one batch per bolt (each small
   draw used to make the Adreno driver copy the whole vertex buffer: 5 fps in
-  Desperation's first mission, now about 35). The nebula fog itself still
+  Desperation's first mission, now about 18; small HUD draws still cost CPU time). The nebula fog itself still
   costs a lot of GPU time (retail SM1-05: 42 fps, with the MediaVPs 28).
 
 ### PICO (untested)
