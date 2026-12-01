@@ -30,6 +30,10 @@ The APK contains only the engine. You need your own copy of FreeSpace 2
 
 ## Mods and campaigns (FSNebula, like Knossos.NET)
 
+**Experimental:** the mod downloader is new. Not every mod has been tested in VR,
+and downloads, dependencies or a mod itself can still fail; please report
+problems on GitHub (with `/sdcard/FS2/fs2_open.log`).
+
 The app opens with a launcher panel. **Play** starts the game with the mod
 shown under the title ("Playing: ..."); the choice is remembered.
 
