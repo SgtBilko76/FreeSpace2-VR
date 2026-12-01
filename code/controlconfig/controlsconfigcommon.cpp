@@ -1978,6 +1978,7 @@ static void control_config_quest_touch_defaults(CC_preset& preset)
 	button(TARGET_SHIP_IN_RETICLE, SDL_GAMEPAD_BUTTON_EAST);                // B
 	button(CYCLE_SECONDARY, SDL_GAMEPAD_BUTTON_WEST);                       // X
 	button(CYCLE_NEXT_PRIMARY, SDL_GAMEPAD_BUTTON_NORTH);                   // Y
+	button(CYCLE_NUM_MISSLES, SDL_GAMEPAD_BUTTON_LEFT_PADDLE2);             // left grip (held) + X: missile double fire (Shift-/)
 	button(AUTO_PILOT_TOGGLE, SDL_GAMEPAD_BUTTON_LEFT_STICK);               // left stick click (tap)
 	button(END_MISSION, SDL_GAMEPAD_BUTTON_MISC3);                          // left stick click held 1 s / ring: warp out
 	button(MATCH_TARGET_SPEED, SDL_GAMEPAD_BUTTON_RIGHT_STICK);             // right stick click

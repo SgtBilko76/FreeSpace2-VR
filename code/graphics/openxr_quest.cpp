@@ -1100,7 +1100,14 @@ void openxr_quest_update(bool stereo_frame)
 			const bool normal = !comms;
 			btn(SDL_GAMEPAD_BUTTON_SOUTH, normal && a);
 			btn(SDL_GAMEPAD_BUTTON_EAST, normal && b);
-			btn(SDL_GAMEPAD_BUTTON_WEST, normal && x);
+			// left grip works as Shift too: X pressed while the grip is held = missile double fire
+			// (pad LEFT_PADDLE2 = Cycle Secondary Weapon Firing Rate, Shift-/) instead of next missile;
+			// decided when X goes down, so letting go of the grip first doesn't switch the missile
+			static bool xShifted = false;
+			if (x && !prevX)
+				xShifted = shift;
+			btn(SDL_GAMEPAD_BUTTON_WEST, normal && x && !xShifted);
+			btn(SDL_GAMEPAD_BUTTON_LEFT_PADDLE2, normal && x && xShifted);
 			btn(SDL_GAMEPAD_BUTTON_NORTH, normal && y);
 			// left stick click: short tap = autopilot (pad LEFT_STICK), held for WARP_HOLD_SECONDS = warp out
 			if (normal && !radial && clickL) {
@@ -1245,6 +1252,7 @@ const char* openxr_quest_control_hint(int control, int scancode)
 			{ SDL_GAMEPAD_BUTTON_EAST, "B" },
 			{ SDL_GAMEPAD_BUTTON_WEST, "X" },
 			{ SDL_GAMEPAD_BUTTON_NORTH, "Y" },
+			{ SDL_GAMEPAD_BUTTON_LEFT_PADDLE2, "left grip (hold) + X" },
 			{ SDL_GAMEPAD_BUTTON_LEFT_STICK, "left stick click" },
 			{ SDL_GAMEPAD_BUTTON_RIGHT_STICK, "right stick click" },
 			{ SDL_GAMEPAD_BUTTON_MISC3, "left stick click (hold 1 s)" },
