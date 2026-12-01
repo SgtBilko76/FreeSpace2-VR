@@ -73,7 +73,7 @@ Jet stick layout; Classic swaps the two sticks (see below):
 | A | Target nearest enemy (next ship if there is no enemy) |
 | B | Target ship in crosshair |
 | X | Next missile type |
-| Y | Next gun type |
+| Y | Next gun type / link guns (press until both banks are selected) |
 | Left Menu button | Pause menu (tap) / controller setup: stick layout (hold) |
 | Left grip (hold) + left stick, release the grip | Radial menu above your left hand: shields front / rear, next target, target attacker, next subsystem, countermeasure, nearest friendly, escort ship, bombs / bombers, chase view, comms menu, warp out, balance power, power to engines / shields / weapons |
 
